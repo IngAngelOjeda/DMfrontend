@@ -13,7 +13,6 @@ import { ApiError } from '../../../core/models/api-error.model';
     <div class="min-h-screen bg-slate-100 flex items-center justify-center">
       <div class="bg-white rounded-2xl shadow-lg w-full max-w-sm p-8">
         <div class="text-center mb-8">
-          <div class="text-4xl mb-3">🚗</div>
           <h1 class="text-2xl font-bold text-slate-800">DM Manager</h1>
           <p class="text-slate-500 text-sm mt-1">Iniciá sesión para continuar</p>
         </div>
