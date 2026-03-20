@@ -32,14 +32,16 @@ cp .env.example .env
 Editá `.env`:
 
 ```env
-# URL base del backend (sin slash al final)
-API_URL=http://localhost:8088/api
+# En desarrollo usamos el proxy — el frontend apunta a sí mismo
+API_URL=http://localhost:4200/api
 
 # Puerto del servidor de desarrollo de Angular
 PORT=4200
 ```
 
 > ⚠️ El archivo `.env` está en `.gitignore` y nunca debe subirse al repositorio.
+
+> El valor `http://localhost:4200/api` no llega al backend directamente. Angular dev server intercepta cualquier request a `/api/**` y la redirige a `http://localhost:8088` según la configuración en `proxy.conf.json`. El backend nunca queda expuesto al browser.
 
 ---
 
@@ -53,6 +55,8 @@ Esto ejecuta en paralelo:
 - `scripts/set-env.js` → genera `src/environments/environment.ts` desde `.env`
 - `tailwindcss --watch` → compila los estilos en modo watch
 - `ng serve` → servidor de desarrollo Angular en `http://localhost:4200`
+
+El proxy está configurado en `proxy.conf.json`. Todas las requests a `http://localhost:4200/api/**` se redirigen internamente a `http://localhost:8088/api/**` sin pasar por el browser.
 
 ---
 
@@ -68,11 +72,18 @@ El output queda en `/dist/DMfrontend/browser/`.
 
 ## 5. Cambiar la URL del backend
 
-Solo editás `.env` y reiniciás:
+El backend real se configura en `proxy.conf.json`, no en `.env`. Editá el `target`:
 
-```env
-API_URL=http://192.168.1.50:8088/api
+```json
+{
+  "/api": {
+    "target": "http://192.168.1.50:8088",
+    ...
+  }
+}
 ```
+
+El `.env` siempre apunta al proxy local (`http://localhost:4200/api`) sin importar dónde esté el backend real.
 
 ```bash
 # Ctrl+C para detener, luego:
@@ -86,6 +97,7 @@ npm start
 ```
 .env              ← tu config local (ignorado por git)
 .env.example      ← plantilla commiteada al repo
+proxy.conf.json   ← configuración del proxy de desarrollo (target del backend)
 scripts/
   set-env.js      ← lee .env y genera environment.ts
 src/
@@ -102,11 +114,8 @@ src/
 npm run set-env   # genera el archivo manualmente
 ```
 
-**Estilos no cargan**
-```bash
-npx tailwindcss -i ./src/tailwind.css -o ./src/styles.css
-# Luego Ctrl+Shift+R en el navegador
-```
-
 **CORS bloqueado**
-Asegurate que el backend tenga habilitado CORS para `http://localhost:4200`.
+Con el proxy activo el browser nunca habla directo con el backend, por lo que CORS no debería ser un problema en desarrollo. Si igual aparece, verificá que `proxy.conf.json` tenga `"changeOrigin": true`.
+
+**El proxy no redirige / 404 en `/api`**
+Verificá que `angular.json` tenga `"proxyConfig": "proxy.conf.json"` dentro de `serve > options` y que el backend esté corriendo en el `target` configurado.
